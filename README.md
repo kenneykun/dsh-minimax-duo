@@ -67,9 +67,13 @@ node scripts/smoke-test.mjs --only 2   # 只测 effort
 |---|---|---|---|
 | 1 | 基本打通 | 200 且有文本 | 一次 `messages` 调用，要求回「收到」 |
 | 2 | effort 是否真的到线上 | `high` 的 output_tokens ≥ `low` × 1.2 | 同 prompt 跑 low/high 并打印比值 |
-| 3 | 图像输入 | 200 | 发 1×1 PNG，问「什么颜色」 |
+| 3 | 图像输入 | 200 且能描述 | 发 1×1 PNG，问「什么颜色」 |
 
 第 2 条是最值得花时间的：M4 输出 ¥20/MTok 是账单主项，effort 没生效等于默认 `max` 在跑。
+
+**2026-12-07 实测**（本脚本直连 API）：`1 基本打通` PASS；`2 effort` PASS —— low=89 / high=136
+output tokens（ratio 1.53）；`3 图像输入` PASS（1×1 PNG 回答「靛蓝色」）。
+注意：这条验证的是 **Messages API 直连**；DSH 内经 pi-ai 的附件转换仍属待验证项。
 
 ## 图像生成（image-01）
 
@@ -121,7 +125,8 @@ node scripts/image-01.mjs \
 
 - **视频输入**：pi-ai 的模型 `input` 枚举只有 `text` / `image`，所以 DSH 内 M4 拿到的是抽帧图，不是原生视频。需要原生视频就直连 MiniMax Messages API，绕过 DSH。
 - **并发上限**：MiniMax 未公布 M4 并发。批量任务一律走 Flash（并发 2500），M4 只做低频决策。
-- **图像输入经 DSH**：直接打 API 未测图；pi-ai 这层还要做一次附件转换，属 smoke test #3。
+- **图像输入经 DSH**：直接打 API 已测通（2026-12-07，`smoke-test.mjs --only 3`）；
+  pi-ai 这层的附件转换尚未单独验证。
 
 ## 卸载
 

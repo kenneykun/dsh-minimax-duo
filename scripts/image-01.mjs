@@ -28,29 +28,12 @@ function arg(name, fallback = "") {
   return i >= 0 && process.argv[i + 1] ? process.argv[i + 1] : fallback;
 }
 
-function fail(msg) {
-  console.error(`[image-01] ${msg}`);
-  process.exit(1);
-}
-
-const prompt = arg("prompt");
-const out = arg("out");
-const ratio = arg("ratio", "1:1");
-const count = Number(arg("n", "1"));
-
-if (!prompt) fail("缺少 --prompt");
-if (!out) fail("缺少 --out（建议 .jpg）");
-
-const key =
-  process.env.MINIMAX_API_KEY || process.env.MINIMAX_CN_API_KEY || "";
-if (!key) fail("缺少 MINIMAX_API_KEY / MINIMAX_CN_API_KEY（请从凭据库注入，勿写入文件）");
-
-async function requestOnce() {
+async function requestOnce(prompt, ratio, count) {
   const res = await fetch(ENDPOINT, {
     method: "POST",
     headers: {
       "content-type": "application/json",
-      authorization: `Bearer ${key}`,
+      authorization: `Bearer ${process.env.MINIMAX_API_KEY}`,
     },
     body: JSON.stringify({
       model: MODEL,
@@ -87,32 +70,54 @@ async function withRetry(fn, tries = 3) {
   throw last;
 }
 
-const data = await withRetry(requestOnce);
+async function main() {
+  const prompt = arg("prompt");
+  const out = arg("out");
+  const ratio = arg("ratio", "1:1");
+  const count = Number(arg("n", "1"));
 
-const b64 = data?.data?.image_base64?.[0];
-if (typeof b64 !== "string" || b64.length === 0) {
-  fail(`返回体缺少 data.image_base64[0]：${JSON.stringify(data).slice(0, 300)}`);
-}
+  if (!prompt) throw new Error("缺少 --prompt");
+  if (!out) throw new Error("缺少 --out（建议 .jpg）");
 
-const buf = Buffer.from(b64, "base64");
-if (buf.length < 4 || buf[0] !== 0xff || buf[1] !== 0xd8 || buf[2] !== 0xff) {
-  fail(
-    `解码结果不是 JPEG（magic=${buf.subarray(0, 4).toString("hex")}）。` +
-      "接口返回的是 JPEG，落盘扩展名必须是 .jpg。",
+  const key = process.env.MINIMAX_API_KEY || process.env.MINIMAX_CN_API_KEY || "";
+  if (!key) throw new Error("缺少 MINIMAX_API_KEY / MINIMAX_CN_API_KEY（请从凭据库注入，勿写入文件）");
+  process.env.MINIMAX_API_KEY = key;
+
+  const data = await withRetry(() => requestOnce(prompt, ratio, count));
+
+  const b64 = data?.data?.image_base64?.[0];
+  if (typeof b64 !== "string" || b64.length === 0) {
+    throw new Error(`返回体缺少 data.image_base64[0]：${JSON.stringify(data).slice(0, 300)}`);
+  }
+
+  const buf = Buffer.from(b64, "base64");
+  if (buf.length < 4 || buf[0] !== 0xff || buf[1] !== 0xd8 || buf[2] !== 0xff) {
+    throw new Error(
+      `解码结果不是 JPEG（magic=${buf.subarray(0, 4).toString("hex")}）。` +
+        "接口返回的是 JPEG，落盘扩展名必须是 .jpg。",
+    );
+  }
+
+  let outPath = out;
+  const ext = extname(outPath).toLowerCase();
+  if (ext !== ".jpg" && ext !== ".jpeg") {
+    outPath = outPath.replace(/\.[^.]*$/, "") + ".jpg";
+    console.error(`[image-01] 扩展名已修正为 ${outPath}（接口只返回 JPEG）`);
+  }
+
+  await mkdir(dirname(outPath), { recursive: true });
+  await writeFile(outPath, buf);
+
+  const kb = (buf.length / 1024).toFixed(1);
+  console.log(`[image-01] OK -> ${outPath}  ${kb} KB  ratio=${ratio}  model=${MODEL}`);
+  console.log(
+    "[image-01] 记得登记 art/ASSET_MANIFEST.json（path/type/status/source/license/notes）",
   );
 }
 
-let outPath = out;
-if (extname(outPath).toLowerCase() !== ".jpg" && extname(outPath).toLowerCase() !== ".jpeg") {
-  outPath = outPath.replace(/\.[^.]*$/, "") + ".jpg";
-  console.error(`[image-01] 扩展名已修正为 ${outPath}（接口只返回 JPEG）`);
-}
-
-await mkdir(dirname(outPath), { recursive: true });
-await writeFile(outPath, buf);
-
-const kb = (buf.length / 1024).toFixed(1);
-console.log(`[image-01] OK -> ${outPath}  ${kb} KB  ratio=${ratio}  model=${MODEL}`);
-console.log(
-  "[image-01] 记得登记 art/ASSET_MANIFEST.json（path/type/status/source/license/notes）",
-);
+// 不用 process.exit()：Node 24 上它会在 fetch 的 keep-alive 句柄未释放时触发
+// libuv 断言（UV_HANDLE_CLOSING）。设置 exitCode 让事件循环自然退出即可。
+main().catch((e) => {
+  console.error(`[image-01] ${e.message}`);
+  process.exitCode = 1;
+});

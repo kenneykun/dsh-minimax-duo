@@ -1,6 +1,6 @@
 {
   "name": "@local/dsh-minimax-duo",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "private": true,
   "type": "module",
   "description": "Adds the MiniMax M4 route to the existing llm-pi-ai adapter so DSH can pair M4 (decision layer) with DeepSeek V4.1 Flash (production layer). Ships the DS × MiniMax collaboration spec and zero-dependency smoke/image scripts.",

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.1 — 2026-12-07
+
+- **修复脚本退出崩溃**：Node 24 上 `process.exit()` 与 fetch keep-alive 句柄冲突会触发
+  libuv `UV_HANDLE_CLOSING` 断言（`smoke-test.mjs --only 2` 实测复现）。两个脚本改为
+  `process.exitCode` + 自然退出，重跑三条 smoke test 全部 PASS。
+- **补实测数据**（直连 Messages API）：1 基本打通 PASS；2 effort PASS（low=89 / high=136，
+  ratio 1.53）；3 图像输入 PASS（1×1 PNG 回答「靛蓝色」）→ 图像输入从"未验证"改为"直连可用"。
+- README / usage-notes 同步实测结论；明确 DSH 附件转换仍待验证。
+
 ## 0.3.0 — 2026-12-07
 
 按真实会话（2026-12-06/07）的使用情况改进：

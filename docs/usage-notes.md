@@ -37,8 +37,20 @@
   但评审类任务用 `low` 已足够，`high` 只留给开放式方向判断。
 - 结论与 playbook 一致：**花费比例控制在 M4 ≤20% / DS ≥80%** 是可持续的。
 
-## 4. 待验证
+## 4. 2026-12-07 smoke test 实测（直连 Messages API）
 
-- **图像输入经 DSH 链路**：smoke test #3 仍属手工验证项，`scripts/smoke-test.mjs --only 3` 可直接跑。
+| # | 结果 | 数据 |
+|---|---|---|
+| 1 基本打通 | PASS | `model=MiniMax-M4`，回复「收到」 |
+| 2 effort 生效 | PASS | low=89 / high=136 output tokens（ratio **1.53**） |
+| 3 图像输入 | PASS | 1×1 PNG →「靛蓝色」 |
+
+结论：effort 在真实调用里确实改变输出量（与 2026-12-04 直连测的 thinking token 差异一致）；
+图像输入在 Messages API 层可用。脚本退出时发现 Node 24 的 `process.exit()` 会与 fetch
+keep-alive 句柄冲突（libuv `UV_HANDLE_CLOSING` 断言），0.3.1 已改为 `process.exitCode`。
+
+## 5. 待验证
+
+- **图像输入经 DSH 链路**：Messages API 直连已验证；DSH 经 pi-ai 的附件转换仍需单独验证。
 - **M4 并发上限**：仍未公布；批量任务继续只走 DS。
 - **`MiniMax-M3.1-Flash` 降级路径**：配置保留，但目前没有真实降级案例，不建议主动使用。
