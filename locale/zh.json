@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "MiniMax 双模型路由",
+    "description": "为 pi-ai 适配器补上 MiniMax M4 / M3.1-Flash 两条路由，让 DSH 可以把 M4 当决策层、DeepSeek Flash 当生产层。附带协作规范，以及零依赖的 smoke-test 与 image-01 生图脚本；需要把 MINIMAX_CN_API_KEY 写进凭据库。生图走独立 REST 端点，不经过 Messages 协议。"
+  }
+}

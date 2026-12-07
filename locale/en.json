@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "MiniMax duo routes",
+    "description": "Adds MiniMax M4 and M3.1-Flash routes to the pi-ai adapter, so DSH can pair M4 (decision layer) with DeepSeek Flash (production layer). Ships the collaboration spec plus zero-dependency smoke-test and image-01 scripts; needs MINIMAX_CN_API_KEY in the credential store. Image generation stays a separate REST call and is never routed through Messages."
+  }
+}

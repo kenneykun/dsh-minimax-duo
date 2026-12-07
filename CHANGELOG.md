@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.4.0 — 2026-12-07
+
+- **改为可在线安装**：包名 `@local/dsh-minimax-duo` → **`dsh-minimax-duo`**，去掉 `private`，
+  补 `repository/license/keywords`，DSH 可直接
+  `install_bundle(target: "github:kenneykun/dsh-minimax-duo")` 安装，不再需要本地路径。
+- 新增插件列表展示元数据：`locale/en.json` + `locale/zh.json`（`meta.title/description`）
+  与 `icon.svg`，并在 package.json 声明 `./locale/*.json`、`./icon` 导出；`files` 同步。
+- 新增 `docs/install.md`：GitHub / npm / 本地三种安装方式、`#tag` 版本锁定、从旧包迁移、
+  安装后三步检查、常见报错（registry 404、白名单固化、401、adaptive thinking 400、生图 404）。
+- README 安装段改为「在线一条命令」，卸载目标同步为新包名。
+
 ## 0.3.1 — 2026-12-07
 
 - **修复脚本退出崩溃**：Node 24 上 `process.exit()` 与 fetch keep-alive 句柄冲突会触发

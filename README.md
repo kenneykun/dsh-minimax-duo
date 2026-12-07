@@ -16,7 +16,8 @@
 | **[docs/duo-collaboration-spec.md](docs/duo-collaboration-spec.md)** | **DS × MiniMax 协作规范 v1.0（强约束）** | 每次调用 MiniMax 前；争论「该谁做」时 |
 | [docs/duo-model-playbook.md](docs/duo-model-playbook.md) | 为什么分层、成本推导、路由矩阵、度量方法 | 做预算/选型/复盘时 |
 | [docs/usage-notes.md](docs/usage-notes.md) | **真实会话里的表现、踩坑、成本感** | 调整配置前；怀疑「上次怎么做的」时 |
-| 本 README | 安装、线上实测事实、smoke test、脚本、卸载 | 首次安装、排障时 |
+| [docs/install.md](docs/install.md) | **在线安装、版本锁定、迁移、排障** | 安装/升级时 |
+| 本 README | 功能、线上实测事实、smoke test、脚本、卸载 | 首次安装、排障时 |
 
 ## 三条最容易踩的线
 
@@ -31,7 +32,7 @@
 
 本机 pi-ai 的内置 catalog 已经声明了 `minimax` / `minimax-cn` 两个 provider（Anthropic Messages 协议，端点与凭据环境名都是现成的），但 catalog 生成于 2026-10-15，**只收录到 MiniMax-M2.7**。adapter 支持用 `models` 列表整条覆盖路由的模型清单，所以补 M4 只需要配置，不需要写适配器。
 
-## 安装
+## 安装（在线一条命令）
 
 1. 领一把 MiniMax 国内站 API Key，通过 DSH 凭据写入（不要写进任何 yml）：
 
@@ -39,19 +40,23 @@
    MINIMAX_CN_API_KEY
    ```
 
-2. 安装 bundle（绝对路径）：
+2. 直接从 GitHub 安装 bundle —— 不用下载、不用填本地路径：
 
    ```text
-   plugin_manager(action: "install_bundle", target: "D:\\learning_on_self\\plugins\\dsh-minimax-duo")
+   plugin_manager(action: "install_bundle", target: "github:kenneykun/dsh-minimax-duo")
    ```
 
-3. 新开会话，确认路由出现：
+   锁版本：`...duo#v0.4.0`。npm 发布后也可用 `target: "dsh-minimax-duo"`。
+   本地目录安装只用于开发调试，见 [docs/install.md](docs/install.md)。
+
+3. **新开一个顶层会话**，确认路由出现：
 
    ```text
    list_subagent_models(provider: "minimax-cn")
    ```
 
    若返回空，去 **Settings → Subagent** 把 MiniMax M4 加进"子代理可选模型"，或直接检查 `llm-pi-ai` 的 Config 是否已带上 `providers.minimax-cn`。
+   模型白名单在会话首次请求时固化，老会话不会回填。
 
 ## 三条 smoke test（可执行版）
 
@@ -131,7 +136,9 @@ node scripts/image-01.mjs \
 ## 卸载
 
 ```text
-plugin_manager(action: "remove_bundle", target: "@local/dsh-minimax-duo")
+plugin_manager(action: "remove_bundle", target: "dsh-minimax-duo")
 ```
+
+从旧本地包迁移：先 `remove_bundle("@local/dsh-minimax-duo")`，再按上面在线安装。
 
 卸载后 `llm-pi-ai` 回到空 `providers`，已保存的模型选择在请求时会失败——把 Session 的模型切回 `deepseek-flash` 再卸。
