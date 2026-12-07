@@ -1,0 +1,108 @@
+# MiniMax routes for the shared llm-pi-ai adapter.
+#
+# The adapter is already mounted (Loader row `llm-pi-ai`) with an empty
+# `providers` map; this patch fills that map. No plugin code runs here.
+#
+# Credential: MINIMAX_CN_API_KEY (mainland endpoint) or MINIMAX_API_KEY
+# (international). Write it through the DSH credential store, never here.
+#
+# Wire facts verified against the live API on 2026-12-04 and re-checked in
+# real DSH sessions on 2026-12-06/07 (see README + docs/usage-notes.md):
+#   - `thinking:{type:"disabled"}` is REJECTED for both M4 and M3.1-Flash
+#     ("requires adaptive thinking"). Never route them with reasoning off.
+#   - `thinking:{type:"adaptive"}` + `output_config.effort` is accepted, and
+#     low/medium/high do change the thinking-token count.
+#   - tools with `cache_control` on the tool definition are accepted; prompt
+#     cache reads are billed (cache_read_input_tokens > 0).
+#   - Image generation (image-01) is a SEPARATE REST endpoint
+#     (`/v1/image_generation`), NOT an Anthropic Messages route. Do not model
+#     it here — use `scripts/image-01.mjs` instead. A previous placeholder
+#     model `MiniMax-H3-Image` in this list could never answer: Messages API
+#     has no such model. Removed in 0.3.0.
+- id: llm-pi-ai
+  name: '@deepseek-ai/dsh-llm-pi-ai'
+  config:
+    providers:
+      minimax-cn:
+        displayName: MiniMax (CN)
+        apiKeyEnv: MINIMAX_CN_API_KEY
+        api: anthropic-messages
+        baseURL: https://api.minimaxi.com/anthropic
+        # Route-level default. M4 thinks by default and rejects "off", so a
+        # level is always present; medium keeps the output bill sane.
+        reasoning: medium
+        models:
+          - id: MiniMax-M4
+            name: MiniMax M4
+            contextWindow: 1000000
+            input:
+              - text
+              - image
+            # Required: without it pi-ai sends budget-based thinking and the
+            # effort level never reaches `output_config.effort`.
+            # The two empty maps are pi-ai's own defaults; kept explicit so
+            # the profile patch and this bundle stay drop-in compatible.
+            compat:
+              forceAdaptiveThinking: true
+              chatTemplateKwargs: {}
+              chatTemplateArgs: {}
+            # Keys are the levels the selector offers. pi-ai maps
+            # minimal/low -> low, medium -> medium, high -> high, and any
+            # undeclared level (xhigh, max) falls back to high, so only the
+            # three honest levels are declared here.
+            reasoningEfforts:
+              low: low
+              medium: medium
+              high: high
+
+          - id: MiniMax-M3.1-Flash
+            name: MiniMax M3.1 Flash
+            contextWindow: 1000000
+            input:
+              - text
+              - image
+            compat:
+              forceAdaptiveThinking: true
+              chatTemplateKwargs: {}
+              chatTemplateArgs: {}
+            reasoningEfforts:
+              low: low
+              medium: medium
+              high: high
+
+      # 国际站（api.minimax.io/anthropic，凭据 MINIMAX_API_KEY）。
+      # 需要时整段取消注释，两个路由可并存。
+      # minimax:
+      #   displayName: MiniMax
+      #   apiKeyEnv: MINIMAX_API_KEY
+      #   api: anthropic-messages
+      #   baseURL: https://api.minimax.io/anthropic
+      #   reasoning: medium
+      #   models:
+      #     - id: MiniMax-M4
+      #       name: MiniMax M4
+      #       contextWindow: 1000000
+      #       input: [text, image]
+      #       compat: { forceAdaptiveThinking: true }
+      #       reasoningEfforts: { low: low, medium: medium, high: high }
+
+# 子代理可选的模型白名单。默认 enabled:false，此时子代理只能用父会话的
+# 那条路由——这也是 M4 明明已注册却选不了的原因。
+# 策略在「新开的顶层会话」首次创建时写入会话日志，老会话不会补写。
+#
+# 与线上 profile 对齐（2026-12-07）：M4 + M3.1-Flash 两个 MiniMax 路由，
+# 外加 DeepSeek 的生产层/决策层各一条。M3.1-Flash 与 v4-pro 默认不用，
+# 只作为 M4 不可用时的降级备选（见规范 §7 失败处理）。
+- id: subagent-model-selection-settings
+  name: '@deepseek-ai/dsh-tool-subagent/model-selection-settings'
+  config:
+    enabled: true
+    allowedModels:
+      - provider: minimax-cn
+        model: MiniMax-M4
+      - provider: deepseek-official
+        model: deepseek-flash
+      - provider: minimax-cn
+        model: MiniMax-M3.1-Flash
+      - provider: deepseek-official
+        model: deepseek-v4-pro
