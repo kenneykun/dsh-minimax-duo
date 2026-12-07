@@ -41,6 +41,28 @@ plugin_manager(action: "install_bundle", target: "D:\\learning_on_self\\plugins\
 
 本地目录安装是**链接**语义：改文件即时生效，但不经过打包，适合改配置时用。
 
+## 2026-12-07 实测记录
+
+| 验证 | 结果 |
+|---|---|
+| `install_bundle(target: "github:kenneykun/dsh-minimax-duo")` | **成功**，pnpm v11.28.5，2.8s，`applied`，装入 `dsh-minimax-duo 0.4.0` |
+| profile `dependencies` | 变为 `"dsh-minimax-duo": "github:kenneykun/dsh-minimax-duo"`，bundles 同步 |
+| `remove_bundle("@local/dsh-minimax-duo")` | 成功；但 pnpm 可能残留旧 `link:` 符号链接，需手动 `rmdir` |
+| 安装后 smoke test | 3/3 通过（low=94 / high=301，ratio 3.20；图像输入 PASS） |
+
+### 一个容易踩的生效问题
+
+profile 的 `cordis.patch.yml` 如果有 **同 id 的覆盖段**（`- id: llm-pi-ai`），
+会**整段替换** bundle 里的 config，而不是合并。旧 profile 里残留的 `MiniMax-H3-Image` 占位
+就是因此一直生效的。安装后请确认 profile 不再覆盖这两个 id：
+
+```yaml
+- id: llm-pi-ai
+- id: subagent-model-selection-settings
+```
+
+删掉这两段后重启 DSH，bundle 配置才会真正接管（备份 `cordis.patch.yml.bak-*` 再改）。
+
 ## 版本锁定与更新
 
 GitHub 安装支持 `#` 后缀锁 ref：

@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.4.1 — 2026-12-07
+
+- 补在线安装的实测记录：`install_bundle(target: "github:kenneykun/dsh-minimax-duo")`
+  在真实 profile 上成功（pnpm v11.28.5 / 2.8s / applied），profile 依赖与 bundles 正确写入。
+- 记录迁移残留：移除旧 `link:` 包后可能留下符号链接，需手动 `rmdir`。
+- 新增「生效问题」说明：profile 同 id 覆盖段会整段替换 bundle config，
+  旧的 `MiniMax-H3-Image` 占位因此可能继续生效；安装后应删除 profile 里的
+  `llm-pi-ai` / `subagent-model-selection-settings` 覆盖段并重启。
+- 安装后 smoke test 3/3 通过（low=94 / high=301，ratio 3.20；图像输入 PASS）。
+
 ## 0.4.0 — 2026-12-07
 
 - **改为可在线安装**：包名 `@local/dsh-minimax-duo` → **`dsh-minimax-duo`**，去掉 `private`，

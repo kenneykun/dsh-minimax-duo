@@ -1,6 +1,6 @@
 {
   "name": "dsh-minimax-duo",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "type": "module",
   "description": "Adds MiniMax M4 / M3.1-Flash routes to the pi-ai adapter so DSH can pair M4 (decision layer) with DeepSeek Flash (production layer). Ships the collaboration spec and zero-dependency smoke/image scripts.",
   "license": "MIT",
